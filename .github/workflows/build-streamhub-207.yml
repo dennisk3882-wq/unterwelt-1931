@@ -38,22 +38,16 @@ jobs:
           old="lg!=client||registered)return;"
           assert s.count(old)==1, "Expected watchdog reference not found exactly once"
           s=s.replace(old,"lg!=client||linked)return;",1)
-          old_block="""          if("registered".equals(new JSONObject(raw).optString("type"))){
-            JSONObject publicMessage=new JSONObject(raw);
-            JSONObject data=publicMessage.optJSONObject("payload");
-            if(data!=null)data.remove("client-key");
-            js("onLGMessage",publicMessage.toString());
-          }else js("onLGMessage",raw);"""
-          new_block="""          try {
-            JSONObject publicMessage=new JSONObject(raw);
-            if("registered".equals(publicMessage.optString("type"))){
-              JSONObject data=publicMessage.optJSONObject("payload");
-              if(data!=null)data.remove("client-key");
-              js("onLGMessage",publicMessage.toString());
-            }else js("onLGMessage",raw);
-          } catch(Exception ignored) { js("onLGMessage",raw); }"""
-          assert s.count(old_block)==1, "Missing registered-response sanitizer"
-          s=s.replace(old_block,new_block,1)
+          start=s.index('if("registered".equals(new JSONObject(raw).optString("type"))){')
+          end=s.index('}else js("onLGMessage",raw);',start)+len('}else js("onLGMessage",raw);')
+          replacement=('try { JSONObject publicMessage=new JSONObject(raw); '
+                       'if("registered".equals(publicMessage.optString("type"))){ '
+                       'JSONObject data=publicMessage.optJSONObject("payload"); '
+                       'if(data!=null)data.remove("client-key"); '
+                       'js("onLGMessage",publicMessage.toString()); '
+                       '}else js("onLGMessage",raw); '
+                       '}catch(Exception ignored){js("onLGMessage",raw);}')
+          s=s[:start]+replacement+s[end:]
           p.write_text(s)
           PY
           node --check "$RUNNER_TEMP/streamhub/app/src/main/assets/app.js"
