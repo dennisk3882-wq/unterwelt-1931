@@ -30,6 +30,14 @@ jobs:
           unzip -q "$RUNNER_TEMP/streamhub-base.zip" -d "$RUNNER_TEMP/streamhub"
           base64 -d .cloudbuild/streamhub-207.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/streamhub.patch"
           (cd "$RUNNER_TEMP/streamhub" && patch -p1 --batch < "$RUNNER_TEMP/streamhub.patch")
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("${RUNNER_TEMP}/streamhub/app/src/main/java/de/streamhub/privateapp/MainActivity.java")
+          s=p.read_text()
+          old="lg!=client||registered)return;"
+          assert s.count(old)==1, "Expected watchdog reference not found exactly once"
+          p.write_text(s.replace(old,"lg!=client||linked)return;",1))
+          PY
           node --check "$RUNNER_TEMP/streamhub/app/src/main/assets/app.js"
           grep -q 'versionCode 207' "$RUNNER_TEMP/streamhub/app/build.gradle"
           grep -q 'scheduleReconnect' "$RUNNER_TEMP/streamhub/app/src/main/java/de/streamhub/privateapp/MainActivity.java"
