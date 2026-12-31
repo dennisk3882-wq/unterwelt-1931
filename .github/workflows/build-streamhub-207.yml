@@ -32,7 +32,8 @@ jobs:
           (cd "$RUNNER_TEMP/streamhub" && patch -p1 --batch < "$RUNNER_TEMP/streamhub.patch")
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("${RUNNER_TEMP}/streamhub/app/src/main/java/de/streamhub/privateapp/MainActivity.java")
+          from os import environ
+          p=Path(environ["RUNNER_TEMP"])/"streamhub/app/src/main/java/de/streamhub/privateapp/MainActivity.java"
           s=p.read_text()
           old="lg!=client||registered)return;"
           assert s.count(old)==1, "Expected watchdog reference not found exactly once"
